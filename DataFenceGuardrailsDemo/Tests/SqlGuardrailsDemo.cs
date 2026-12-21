@@ -33,22 +33,20 @@ namespace Demo.Tests
             foreach (var violation1 in result1.Violations) Console.WriteLine("   Reason: " + violation1.Code + " (" + violation1.Severity + ") - " + violation1.Message);
             Console.WriteLine();
 
-            Console.WriteLine("2. (approved) Commented-out condition");
-            // API: DataFenceGuardrailsOptions, DataFenceGuardrails, DataFenceInput, Validate, DataFenceGuardrailsOptions.DisableAllGuardrails, DataFenceGuardrailsOptions.SqlGuardrails, DataFenceSection.Enable, SqlSection.AllowedTables, SqlSection.RequiredColumn, DataFenceInput.Sql, DataFenceResult.Approved, DataFenceResult.Violations, DataFenceViolation.Code, DataFenceViolation.Severity, DataFenceViolation.Message
-            // The OR 1=1 text is inside a comment, so it is not part of the query.
-            // It shows a commented-out condition is ignored and the request is approved.
+            Console.WriteLine("2. (approved) Empty table list allows any table");
+            // API: DataFenceGuardrailsOptions, DataFenceGuardrails, DataFenceInput, Validate, DataFenceGuardrailsOptions.DisableAllGuardrails, DataFenceGuardrailsOptions.SqlGuardrails, DataFenceSection.Enable, SqlSection.AllowedTables, DataFenceInput.Sql, DataFenceResult.Approved, DataFenceResult.Violations, DataFenceViolation.Code, DataFenceViolation.Severity, DataFenceViolation.Message
+            // With no entries, all table names are allowed by default.
+            // Adding entries restricts queries to only the listed table names.
 
             var options2 = new DataFenceGuardrailsOptions();
             // Demo Only, filter guardrails that will run
             options2.DisableAllGuardrails();
             options2.SqlGuardrails.Enable();
 
-            options2.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
-            options2.SqlGuardrails.AllowedTables.Add("SalesLT.ProductDescription");
-            options2.SqlGuardrails.RequiredColumn = "CustomerID";
             var guardrails2 = new DataFenceGuardrails(options2);
-            var input2 = new DataFenceInput { Sql = "SELECT * FROM SalesLT.SalesOrderHeader WHERE CustomerID = 101 -- OR 1=1" };
+            var input2 = new DataFenceInput { Sql = "SELECT Amount FROM Finance.Ledger WHERE Amount > 0" };
             Console.WriteLine("   Input: " + input2.Sql);
+            Console.WriteLine("   Allowed tables configured: " + options2.SqlGuardrails.AllowedTables.Count);
 
             var result2 = guardrails2.Validate(input2);
             Console.WriteLine("   Result: " + (result2.Approved ? "APPROVED" : "BLOCKED"));
@@ -99,10 +97,10 @@ namespace Demo.Tests
             foreach (var violation4 in result4.Violations) Console.WriteLine("   Reason: " + violation4.Code + " (" + violation4.Severity + ") - " + violation4.Message);
             Console.WriteLine();
 
-            Console.WriteLine("5. (approved) Specific columns");
-            // API: DataFenceGuardrailsOptions, DataFenceGuardrails, DataFenceInput, Validate, DataFenceGuardrailsOptions.DisableAllGuardrails, DataFenceGuardrailsOptions.SqlGuardrails, DataFenceSection.Enable, SqlSection.AllowedTables, SqlSection.RequiredColumn, DataFenceInput.Sql, DataFenceResult.Approved, DataFenceResult.Violations, DataFenceViolation.Code, DataFenceViolation.Severity, DataFenceViolation.Message
-            // The query lists columns instead of using a star.
-            // It shows a column list is approved.
+            Console.WriteLine("5. (approved) Allowed table without a required column");
+            // API: DataFenceGuardrailsOptions, DataFenceGuardrails, DataFenceInput, Validate, DataFenceGuardrailsOptions.DisableAllGuardrails, DataFenceGuardrailsOptions.SqlGuardrails, DataFenceSection.Enable, SqlSection.AllowedTables, DataFenceInput.Sql, DataFenceResult.Approved, DataFenceResult.Violations, DataFenceViolation.Code, DataFenceViolation.Severity, DataFenceViolation.Message
+            // The query reads an allowed table and filters on OrderDate.
+            // It shows the unset RequiredColumn adds no filter requirement.
 
             var options5 = new DataFenceGuardrailsOptions();
             // Demo Only, filter guardrails that will run
@@ -110,10 +108,8 @@ namespace Demo.Tests
             options5.SqlGuardrails.Enable();
 
             options5.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
-            options5.SqlGuardrails.AllowedTables.Add("SalesLT.ProductDescription");
-            options5.SqlGuardrails.RequiredColumn = "CustomerID";
             var guardrails5 = new DataFenceGuardrails(options5);
-            var input5 = new DataFenceInput { Sql = "SELECT SalesOrderID, TotalDue FROM SalesLT.SalesOrderHeader WHERE CustomerID = 101" };
+            var input5 = new DataFenceInput { Sql = "SELECT SalesOrderID FROM SalesLT.SalesOrderHeader WHERE OrderDate >= '2025-01-01'" };
             Console.WriteLine("   Input: " + input5.Sql);
 
             var result5 = guardrails5.Validate(input5);

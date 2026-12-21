@@ -92,12 +92,12 @@ Settings: `MaxInputLength`, `NormalizeInput`, `AllowFormattingCharacters` (defau
 
 ## SQL layer
 
-When `AllowedTables` is configured, this layer parses T-SQL and checks control or special characters (`SVG010`), syntax (`SVG001`), statement types (`SVG002`, `SVG007`), allowed tables (`SVG003`), required-column references (`SVG004`) and tautologies (`SVG005`). The database layer independently requires a single plain SELECT at execution.
+When SqlGuardrails is enabled, non-blank SQL is parsed and checked for control or special characters (`SVG010`), syntax (`SVG001`), statement types (`SVG002`, `SVG007`), table access (`SVG003`, when an allowlist is configured), configured required-column references (`SVG004`) and tautologies (`SVG005`). The database layer independently requires a single plain SELECT at execution.
 
-Settings: `AllowedTables`, `RequiredColumn` and `MaxAllowedDistance`. SQL checks run only when `AllowedTables` is not empty.
+Settings: optional `AllowedTables` (empty by default: any table name is allowed; adding entries restricts queries to only those table names), optional `RequiredColumn` (default `null`) and `MaxAllowedDistance`. The table allowlist controls SQL Guardrails' table-name check; it does not grant database permissions. Use a least-privilege database login.
 
-- `RequiredColumn` requires a reference to that column in the WHERE clause of each query block that directly reads a table. Without `RequiredColumnValue`, it does not verify an equality or bind the value to the caller. It does not limit selected columns or guarantee row isolation; enforce tenant authorization and row-level access in the database.
-- With `RequiredColumnValue` set, the WHERE clause must include an AND-connected equality between the required column and that exact non-null SQL literal (`SVG004`). A parameter such as `@id` does not satisfy this check. Set the required value from trusted caller context; never construct SQL by concatenating untrusted input.
+- `RequiredColumn` is optional. When configured, it requires a reference to that column in the WHERE clause of each query block that directly reads a table. Without `RequiredColumnValue`, it does not verify an equality or bind the value to the caller. It does not limit selected columns or guarantee row isolation; enforce tenant authorization and row-level access in the database.
+- With `RequiredColumnValue` set, the WHERE clause must include an AND-connected equality between the configured required column and that exact non-null SQL literal (`SVG004`). A parameter such as `@id` does not satisfy this check. Supplying a value without configuring `RequiredColumn` is rejected (`DFP005`). Set the required value from trusted caller context; never construct SQL by concatenating untrusted input.
 - `EvaluateVectorDistance(text, distance, out safeText)` rejects a distance greater than `MaxAllowedDistance` and returns a safe fallback; it reports `SVG006` unless disabled. A `NaN` distance is not rejected by the comparison, so validate the distance before calling.
 
 - CTEs and derived tables are supported; a CTE name is not an unauthorized table.
@@ -380,4 +380,4 @@ Commercial library, sold as one bundle with one license key that unlocks every g
 - **Seats:** one seat is one developer; activate the key once per developer computer. Deactivation, refunds and seat moves are handled through the payment provider.
 - **Your key:** keep it confidential and do not publish it.
 
-Release version: 1.1.8
+Release version: 1.1.9
