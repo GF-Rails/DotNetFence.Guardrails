@@ -1,9 +1,9 @@
-# DataFence Guardrails
+# DotNetFence Guardrails
 
 A commercial Defense-in-Depth pipeline of seven layers for AI-to-SQL applications, enforcing zero-trust boundaries
 between raw AI output and SQL Server.
 
-**Read-only by design.** Guardrails lets AI read your SQL Server data safely. It allows a single read-only SELECT and rejects everything else (UPDATE, INSERT, DELETE, MERGE, EXEC, multiple statements). This is deliberate: AI should not change data with direct SQL. To let AI change data, expose each change as a custom tool or method and run it through DataFence AgentShield, which adds typed arguments, authorization, approvals and recovery.
+**Read-only by design.** Guardrails lets AI read your SQL Server data safely. It allows a single read-only SELECT and rejects everything else (UPDATE, INSERT, DELETE, MERGE, EXEC, multiple statements). This is deliberate: AI should not change data with direct SQL. To let AI change data, expose each change as a custom tool or method and run it through DotNetFence AgentShield, which adds typed arguments, authorization, approvals and recovery.
 
 
 | Layer | Section of the options | Checks | Touches a database? |
@@ -33,21 +33,21 @@ Every layer is on by default. Switch a layer off with `options.AuditLogger.Disab
 // To license, see menu 11 (Manage License) in the demo.
 // Without a license the 30-day trial runs.
 
-var options = new DataFenceGuardrailsOptions();
+var options = new DotNetFenceGuardrailsOptions();
 options.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
 options.SqlGuardrails.RequiredColumn = "CustomerID";   // require a reference in the WHERE clause
 options.SchemaGuardrails.AddTable("SalesLT.SalesOrderHeader");   // objects only, columns are not checked
 options.ParameterGuardrails.Define("id", SqlDbType.Int);
 options.DatabaseGuardrails.Connection = new SqlConnection(connectionString);   // you create and dispose it
-var guardrails = new DataFenceGuardrails(options);
+var guardrails = new DotNetFenceGuardrails(options);
 
-var input = new DataFenceInput();
+var input = new DotNetFenceInput();
 input.Sql = "SELECT SalesOrderID, TotalDue FROM SalesLT.SalesOrderHeader WHERE CustomerID = @id";
 input.Variables = new Dictionary<string, object>();
 input.Variables.Add("id", 42);
 input.Prompt = "show my orders";   // the user's request; set only what your turned-on guardrails use
 
-DataFenceResult result = guardrails.Validate(input);
+DotNetFenceResult result = guardrails.Validate(input);
 
 if (result.Approved)
 	result = guardrails.Submit(result);   // sends the query, returns masked rows
@@ -59,13 +59,13 @@ else
 	Show(result.Data);   // masked rows
 ```
 
-The input holds the values of one request, and `Validate` and `Submit` return a new result each time, so you only declare a `DataFenceResult` variable and never create one. A new `DataFenceInput` starts empty. Create a new input per request when requests set different properties. You can reuse one input when every check sets the same properties (for example only `Prompt`), because each check overwrites it. A property left over from an earlier check is checked again, or rejected (`DFP005`) if no turned-on layer uses it. Do not share one input between threads.
+The input holds the values of one request, and `Validate` and `Submit` return a new result each time, so you only declare a `DotNetFenceResult` variable and never create one. A new `DotNetFenceInput` starts empty. Create a new input per request when requests set different properties. You can reuse one input when every check sets the same properties (for example only `Prompt`), because each check overwrites it. A property left over from an earlier check is checked again, or rejected (`DFP005`) if no turned-on layer uses it. Do not share one input between threads.
 
-A blocked result reports a `DataFenceViolation` (component, stable `Code`, `Severity`, `Message`, `Input`, `TimestampUtc`). `result.ErrorCode` and `result.ErrorMessage` are shortcuts for the `Code` and `Message` of the first violation, and are `null` when the request is approved. `ErrorMessage` can contain exception text, SQL names or parser output, so log it securely but do not show it to end users or return it to an AI model.
+A blocked result reports a `DotNetFenceViolation` (component, stable `Code`, `Severity`, `Message`, `Input`, `TimestampUtc`). `result.ErrorCode` and `result.ErrorMessage` are shortcuts for the `Code` and `Message` of the first violation, and are `null` when the request is approved. `ErrorMessage` can contain exception text, SQL names or parser output, so log it securely but do not show it to end users or return it to an AI model.
 
 ## Options are fixed at construction
 
-DataFenceGuardrails copies its options when you create it and checks applicable settings such as `MaxRows`. Changing the options object afterwards has no effect on an existing component, and no error or warning is raised. To apply a change, create a new DataFenceGuardrails from the changed options (with dependency injection, change the configuration before the container builds the component). Per-request data and referenced objects such as the connection are not copied as part of the options snapshot.
+DotNetFenceGuardrails copies its options when you create it and checks applicable settings such as `MaxRows`. Changing the options object afterwards has no effect on an existing component, and no error or warning is raised. To apply a change, create a new DotNetFenceGuardrails from the changed options (with dependency injection, change the configuration before the container builds the component). Per-request data and referenced objects such as the connection are not copied as part of the options snapshot.
 
 ## Common features (all layers)
 
@@ -73,12 +73,12 @@ DataFenceGuardrails copies its options when you create it and checks applicable 
 - Fail closed: unexpected failures are rejected with an internal-error code. `Validate` and `Submit` do not throw for rejected input. Check callbacks generally cannot change a verdict; the SQL callback invoked by `EvaluateVectorDistance` can throw to the caller.
 - `Validate` and `Submit` have `ValidateAsync` and `SubmitAsync` twins with cooperative cancellation. Some work remains synchronous, including prompt checks, classifier waiting, result loading and optional cost estimation.
 - Configure options before sharing an instance. A caller-owned connection, principal, callbacks and audit destination must also be safe for their intended use.
-- Dependency injection: `services.AddDataFence(o => ...)` registers `DataFenceGuardrails` and `IDataFenceGuardrails`.
+- Dependency injection: `services.AddDotNetFence(o => ...)` registers `DotNetFenceGuardrails` and `IDotNetFenceGuardrails`.
 
-You only need `using DataFence.Guardrails;` (plus the .NET namespaces you use, such as `System.Data` for `SqlDbType`). `Severity`, `DataFenceViolation` and `OverLength` are in that namespace.
+You only need `using DotNetFence.Guardrails;` (plus the .NET namespaces you use, such as `System.Data` for `SqlDbType`). `Severity`, `DotNetFenceViolation` and `OverLength` are in that namespace.
 
 ```csharp
-var options = new DataFenceGuardrailsOptions();
+var options = new DotNetFenceGuardrailsOptions();
 options.PromptGuardrails.Rules.SetSeverity("LQF011", Severity.Critical);
 options.PromptGuardrails.Rules.DisableRule("LQF012");
 options.PromptGuardrails.OnViolation = v => Console.WriteLine($"{v.Code}: {v.Message}");
@@ -106,7 +106,7 @@ Settings: optional `AllowedTables` (empty by default: any table name is allowed;
 
 Allowlists the tables, views and functions the SQL may use: `options.SchemaGuardrails.AddTable("SalesLT.Product")`. Table names must include the schema, except `dbo`, which is optional (`Orders` equals `dbo.Orders`); use the same names as `SqlGuardrails.AllowedTables`. Unmapped objects are rejected (`SCR001`), system objects such as `sys` and `INFORMATION_SCHEMA` are always rejected (`SCR002`).
 
-**Columns are not checked.** DataFence does not enforce which columns a query selects, and `AddTable` takes no column list. Column-level protection belongs in the database: expose only the columns you want through views or table-valued functions, grant the login access to those, and allowlist them here. The layer is configured through the pipeline; stored procedures cannot be executed through the pipeline, which accepts only a plain SELECT.
+**Columns are not checked.** DotNetFence does not enforce which columns a query selects, and `AddTable` takes no column list. Column-level protection belongs in the database: expose only the columns you want through views or table-valued functions, grant the login access to those, and allowlist them here. The layer is configured through the pipeline; stored procedures cannot be executed through the pipeline, which accepts only a plain SELECT.
 
 ## Parameters layer
 
@@ -131,20 +131,20 @@ Masks Luhn-valid card numbers, US social security numbers, API keys/tokens and c
 
 ## Audit layer
 
-Each DataFence component writes its own audit events to its own destination. In DataFenceGuardrails, set the destination with `AuditLogger.AuditLog`:
+Each DotNetFence component writes its own audit events to its own destination. In DotNetFenceGuardrails, set the destination with `AuditLogger.AuditLog`:
 
 The optional encryptionKey argument is a 32-byte key that you create and keep; it encrypts every line.
-- `AuditLogger.AuditLog` accepts any `IAuditLog`, such as `AuditLog` (a file) or `DelegateAuditLog` (your own callback), so you can send this component's events to your own store. Configure a separate destination for each DataFence component; their audit logs are not shared.
+- `AuditLogger.AuditLog` accepts any `IAuditLog`, such as `AuditLog` (a file) or `DelegateAuditLog` (your own callback), so you can send this component's events to your own store. Configure a separate destination for each DotNetFence component; their audit logs are not shared.
 
 The event carries the component, the type (`Violation` or `Event`), the caller id, the correlation id, the time and a message of the form `code: message`. Audit messages do not directly include the violation's raw `Input`, but can contain SQL names, parser output, exception text or other sensitive fragments. Protect the audit destination accordingly. Audit records final pipeline violations and approved-request events; callback-only reports such as masking and parameter truncation are not independently audited. If the destination throws, the result is withheld.
 
 ### Caller id and correlation id
 
-Set `DataFenceInput.User` to the `ClaimsPrincipal` of the caller. The caller id is `anonymous` when there is no authenticated user. Otherwise it is a hash of the user identity by default. `AuditLogger.CallerIdMode` selects `Hashed` or `Raw`; set `AuditLogger.CallerIdKey` for a keyed hash in `Hashed` mode. The correlation id is the `CorrelationId` you set on the `DataFenceInput`; when it is empty the current trace id is used, otherwise a new GUID.
+Set `DotNetFenceInput.User` to the `ClaimsPrincipal` of the caller. The caller id is `anonymous` when there is no authenticated user. Otherwise it is a hash of the user identity by default. `AuditLogger.CallerIdMode` selects `Hashed` or `Raw`; set `AuditLogger.CallerIdKey` for a keyed hash in `Hashed` mode. The correlation id is the `CorrelationId` you set on the `DotNetFenceInput`; when it is empty the current trace id is used, otherwise a new GUID.
 
 ### Reading the audit log
 
-To keep the audit events in a file, configure an `AuditLog` as the sink before constructing `DataFenceGuardrails` (or create a new guard after changing options):
+To keep the audit events in a file, configure an `AuditLog` as the sink before constructing `DotNetFenceGuardrails` (or create a new guard after changing options):
 
 ```csharp
 options.AuditLogger.Enable();
@@ -180,7 +180,7 @@ Create the log with `tamperEvident: true` to chain every line to the previous on
 
 Each table lists the default severity. Override it in code with `Rules.SetSeverity` and turn a rule off with `Rules.DisableRule`. Severity only labels the event.
 
-### DFP - pipeline (no section; reported by `DataFenceGuardrails`)
+### DFP - pipeline (no section; reported by `DotNetFenceGuardrails`)
 
 | Code | Default severity | Triggered when | What to do |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Each table lists the default severity. Override it in code with `Rules.SetSeveri
 | `DFP002` | Blocked | Variables without the `ParameterGuardrails` section. | Fix the call. |
 | `DFP003` | Blocked | No active license or evaluation. | Activate your license in the demo's Manage License menu. |
 | `DFP004` | Blocked | `Submit` was given a result that is not approved, was already submitted, came from another instance, or the Database layer is off. Nothing is sent. | Call `Validate` first and submit its approved result once. |
-| `DFP005` | Blocked | A value was set in `DataFenceInput` that no turned-on guardrail uses, so it would not have been checked. | Remove the value, or turn on the guardrail that uses it. |
+| `DFP005` | Blocked | A value was set in `DotNetFenceInput` that no turned-on guardrail uses, so it would not have been checked. | Remove the value, or turn on the guardrail that uses it. |
 
 ### LQF - Prompt (`PromptGuardrails` section)
 
@@ -229,7 +229,7 @@ If the classifier fails or takes too long, the request is blocked.
 
 ```csharp
 // MyModel
-// This is an illustration only; DataFenceComponents does not ship a model.
+// This is an illustration only; DotNetFenceComponents does not ship a model.
 options.PromptGuardrails.Classifier = async (text, token) => await MyModel.IsAttackAsync(text, token);
 options.PromptGuardrails.ClassifierTimeout = TimeSpan.FromSeconds(2);
 ```
@@ -345,14 +345,14 @@ Runtime checks return blocked results rather than throwing. These exceptions are
 
 ## Demo and tests
 
-The customer download includes a demo: a console application (the `DataFenceGuardrailsDemo` folder) with a menu item for each guardrail. The DataFence Component demo gives an example of every guardrail function. Start it, pick a menu item and it runs the examples for you.
+The customer download includes a demo: a console application (the `DotNetFenceGuardrailsDemo` folder) with a menu item for each guardrail. The DotNetFence Component demo gives an example of every guardrail function. Start it, pick a menu item and it runs the examples for you.
 
 | Menu | Shows |
 |---|---|
 | 1 | Quick Start: setup once, then validate and submit each AI request. |
 | 2 to 8 | One demo for each guardrail layer, in pipeline order: Prompt, SQL, Schema, Parameters, Database, Result and Audit. |
 | 9 | Common Features that apply to all guardrails: severity overrides, disabling rules, callbacks, and the other shared settings. |
-| 10 | DataFenceGuardrails: every layer in one call (`Validate` then `Submit`), with failures, options and audit. |
+| 10 | DotNetFenceGuardrails: every layer in one call (`Validate` then `Submit`), with failures, options and audit. |
 | 11 | Manage License: activate, deactivate and About License (the version and support report). |
 | 12 | Exit. |
 
@@ -362,11 +362,11 @@ The xUnit project `Tests` covers every guardrail: valid and invalid SQL, tautolo
 
 ## Which version do I have?
 
-You can always see exactly which DataFence Guardrails you are running. This information is available in your own code:
+You can always see exactly which DotNetFence Guardrails you are running. This information is available in your own code:
 
-- `DataFenceInfo.Version`
-- `DataFenceInfo.Description` is one line with the product, version and .NET runtime.
-- `DataFenceInfo.Report()` returns all of this as one block of text, plus the version of each of the nine DataFence DLLs (each is loaded if needed). All DLLs share one version; a line ending in `MISMATCH` means a DLL from a different release is mixed in, and `NOT FOUND` means a DLL is missing.
+- `DotNetFenceInfo.Version`
+- `DotNetFenceInfo.Description` is one line with the product, version and .NET runtime.
+- `DotNetFenceInfo.Report()` returns all of this as one block of text, plus the version of each of the nine DotNetFence DLLs (each is loaded if needed). All DLLs share one version; a line ending in `MISMATCH` means a DLL from a different release is mixed in, and `NOT FOUND` means a DLL is missing.
 
 
 When you contact support, please include the text from `Report()`. It tells us the exact version, runtime, license state and DLLs you are using, which saves time. The same version information is also in each DLL's file properties (Details tab).
@@ -380,4 +380,4 @@ Commercial library, sold as one bundle with one license key that unlocks every g
 - **Seats:** one seat is one developer; activate the key once per developer computer. Deactivation, refunds and seat moves are handled through the payment provider.
 - **Your key:** keep it confidential and do not publish it.
 
-Release version: 1.1.9
+Release version: 1.2.0
