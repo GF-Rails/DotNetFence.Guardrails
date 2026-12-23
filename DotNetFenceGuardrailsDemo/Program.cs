@@ -1,4 +1,4 @@
-// DotNetFenceComponents Copyright (c) 2026 All rights reserved.
+// DotNetFence Components Copyright (c) 2026 All rights reserved.
 
 // SWITCHING .NET VERSIONS: this demo uses the DLLs in ..\DLL\<TargetFramework>. To test the net10.0 DLLs
 // instead of net8.0, change <TargetFramework> in DotNetFenceGuardrailsDemo.csproj to net10.0 and rebuild. The menu header
@@ -36,7 +36,7 @@ namespace Demo
                 while (true)
                 {
                     Console.WriteLine("=========================================================");
-                    Console.WriteLine("=========== DotNetFenceComponents.com Demo ================");
+                    Console.WriteLine("=========== DotNetFence.com Demo ================");
                     Console.WriteLine("[Licensing Status] " + DotNetFenceLicense.Status);
                     Console.WriteLine("[Version] " + DotNetFenceInfo.Description);
                     Console.WriteLine("=========================================================");

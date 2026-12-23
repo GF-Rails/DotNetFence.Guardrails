@@ -1,6 +1,6 @@
 ﻿# DotNetFence Guardrails - API Reference
 
-DotNetFenceComponents Copyright (c) 2026 All rights reserved.
+DotNetFence Components Copyright (c) 2026 All rights reserved.
 
 This document describes every public type, method and property a customer uses. See [README.md](README.md) for an overview and [ARCHITECTURE.md](ARCHITECTURE.md) for how the layers fit together. Target frameworks: .NET 8 and .NET 10.
 

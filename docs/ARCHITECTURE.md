@@ -1,6 +1,6 @@
 # DotNetFence Guardrails - Architecture
 
-DotNetFenceComponents Copyright (c) 2026 All rights reserved.
+DotNetFence Components Copyright (c) 2026 All rights reserved.
 
 This document describes how the components fit together and where each trust boundary sits. See [API.md](API.md) for the public API and [README.md](README.md) for an overview.
 
