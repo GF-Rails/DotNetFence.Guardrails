@@ -6,9 +6,9 @@ namespace Demo.Tests
 {
     internal class SchemaGuardrailsDemo
     {
-        // Shows SchemaGuardrails, which allows only the objects you list with AddTable. Listed
-        // objects are approved, and unlisted, system and unparsable SQL is blocked. Each example
-        // prints the verdict and every reason.
+        // Shows SchemaGuardrails with and without a list of allowed objects. Listed objects are
+        // approved, while unlisted objects in a configured list, system objects and unparsable SQL
+        // are blocked. Each example prints the verdict and every reason.
         public static void StartDemo()
         {
             var options = new DotNetFenceGuardrailsOptions();
@@ -16,26 +16,27 @@ namespace Demo.Tests
             options.DisableAllGuardrails();
             options.SchemaGuardrails.Enable();
 
-            options.SchemaGuardrails.AddTable("SalesLT.Product");
-            options.SchemaGuardrails.AddTable("SalesLT.SalesOrderHeader");
-            options.SchemaGuardrails.AddTable("sp_orders");
+            var unrestrictedGuardrails = new DotNetFenceGuardrails(options);
+            options.SchemaGuardrails.AllowedTables.Add("SalesLT.Product");
+            options.SchemaGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
+            options.SchemaGuardrails.AllowedTables.Add("sp_orders");
             var guardrails = new DotNetFenceGuardrails(options);
 
-            Console.WriteLine("1. (approved) Known table");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
-            // The table SalesLT.Product was added with AddTable.
-            // It shows a listed table is approved.
+            Console.WriteLine("1. (approved) No table list configured");
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // The guardrails were created before any tables were added.
+            // It shows an ordinary table is approved when the list is empty.
 
             var input1 = new DotNetFenceInput { Sql = "SELECT * FROM SalesLT.Product" };
             Console.WriteLine("   Input: " + input1.Sql);
 
-            var result1 = guardrails.Validate(input1);
+            var result1 = unrestrictedGuardrails.Validate(input1);
             Console.WriteLine("   Result: " + (result1.Approved ? "APPROVED" : "BLOCKED"));
             foreach (var violation1 in result1.Violations) Console.WriteLine("   Reason: " + violation1.Code + " (" + violation1.Severity + ") - " + violation1.Message);
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Case and brackets are ignored");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The SQL names the table in other letter case and with brackets.
             // It shows the table name is matched ignoring case and brackets.
 
@@ -48,8 +49,8 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Several known tables");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
-            // Both tables in the join were added with AddTable.
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // Both tables in the join are in AllowedTables.
             // It shows a query is approved when every table is listed.
 
             var input3 = new DotNetFenceInput { Sql = "SELECT p.Name FROM SalesLT.Product p JOIN SalesLT.SalesOrderHeader o ON o.SalesOrderID = p.ProductID" };
@@ -61,8 +62,8 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Dangerous-looking prefix, but listed: allowed");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
-            // The name sp_orders looks like a system procedure, but it was added with AddTable.
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // The name sp_orders looks like a system procedure, but it is in AllowedTables.
             // It shows a name the customer listed on purpose is allowed.
 
             var input4 = new DotNetFenceInput { Sql = "EXEC sp_orders" };
@@ -74,7 +75,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) CTE name is not a table");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The CTE x is a name inside the query, and the only real table is SalesLT.Product.
             // It shows a CTE name is not checked as a table.
 
@@ -87,7 +88,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) Table alias");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The query gives SalesLT.Product the alias p.
             // It shows an alias is not checked as a table.
 
@@ -100,7 +101,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (approved) Known table inside a subquery");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The subquery reads a listed table.
             // It shows a listed table inside a subquery is approved.
 
@@ -113,8 +114,8 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Unmapped table: not in the allowlist");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
-            // The table Salaries was never added with AddTable.
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // The table Salaries is not in AllowedTables.
             // It shows a table that is not listed is blocked and the reason is reported.
 
             var input8 = new DotNetFenceInput { Sql = "SELECT * FROM SalesLT.Product p JOIN Salaries s ON s.Id = p.ProductID" };
@@ -126,7 +127,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("9. (blocked) System catalog: sys.objects");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The query reads the sys catalog, and system objects are always rejected.
             // It shows the system catalog is blocked and the reason is reported.
 
@@ -139,7 +140,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (blocked) System catalog: INFORMATION_SCHEMA");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The query reads INFORMATION_SCHEMA, and system objects are always rejected.
             // It shows the system catalog is blocked and the reason is reported.
 
@@ -152,7 +153,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("11. (blocked) Cross-database system object");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The query reads a system object in another database.
             // It shows the system object is blocked and the reason is reported.
 
@@ -165,7 +166,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("12. (blocked) Dangerous prefix, not listed: blocked as system name");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The name xp_cmdshell is a system procedure and was not listed.
             // It shows the procedure is blocked and the reason is reported.
 
@@ -178,7 +179,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("13. (blocked) Unmapped table hidden in a subquery");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The subquery reads the table Salaries, which is not listed.
             // It shows a table hidden in a subquery is blocked and the reason is reported.
 
@@ -191,7 +192,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("14. (blocked) Unparsable SQL");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AddTable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, SchemaSection.AllowedTables, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The SQL cannot be parsed.
             // It shows SQL that does not parse is blocked and the reason is reported.
 
@@ -201,6 +202,19 @@ namespace Demo.Tests
             var result14 = guardrails.Validate(input14);
             Console.WriteLine("   Result: " + (result14.Approved ? "APPROVED" : "BLOCKED"));
             foreach (var violation14 in result14.Violations) Console.WriteLine("   Reason: " + violation14.Code + " (" + violation14.Severity + ") - " + violation14.Message);
+            Console.WriteLine();
+
+            Console.WriteLine("15. (blocked) Remote source with no table list");
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SchemaGuardrails, DotNetFenceSection.Enable, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // The query uses OPENROWSET with an empty table list.
+            // It shows this remote source is blocked by default.
+
+            var input15 = new DotNetFenceInput { Sql = "SELECT * FROM OPENROWSET('SQLNCLI', 'x', 'SELECT 1')" };
+            Console.WriteLine("   Input: " + input15.Sql);
+
+            var result15 = unrestrictedGuardrails.Validate(input15);
+            Console.WriteLine("   Result: " + (result15.Approved ? "APPROVED" : "BLOCKED"));
+            foreach (var violation15 in result15.Violations) Console.WriteLine("   Reason: " + violation15.Code + " (" + violation15.Severity + ") - " + violation15.Message);
             Console.WriteLine();
         }
     }

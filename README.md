@@ -10,7 +10,7 @@ between raw AI output and SQL Server.
 |---|---|---|---|
 | Prompt | `PromptGuardrails` | Prompt-injection patterns, blocked keywords, maximum length | No |
 | SQL | `SqlGuardrails` | Valid T-SQL, a single plain SELECT, allowed tables, required filter column, no tautologies | No |
-| Schema | `SchemaGuardrails` | Every table, view or function is on your allowlist; system objects rejected | No |
+| Schema | `SchemaGuardrails` | Optional object allowlist; system-object and remote-source checks | No |
 | Parameters | `ParameterGuardrails` | Typed, length-limited variables | No |
 | Database | `DatabaseGuardrails` | Runs the checked SELECT with a forced timeout and a row cap | Yes |
 | Result | `ResultGuardrails` | Masks card numbers, social security numbers, secrets and sensitive columns | No |
@@ -34,9 +34,10 @@ Every layer is on by default. Switch a layer off with `options.AuditLogger.Disab
 // Without a license the 30-day trial runs.
 
 var options = new DotNetFenceGuardrailsOptions();
-options.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
 options.SqlGuardrails.RequiredColumn = "CustomerID";   // require a reference in the WHERE clause
-options.SchemaGuardrails.AddTable("SalesLT.SalesOrderHeader");   // objects only, columns are not checked
+
+// Configure allowed tables in either SQLGuardrails or SchemaGuardrails.
+options.SchemaGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
 options.ParameterGuardrails.Define("id", SqlDbType.Int);
 options.DatabaseGuardrails.Connection = new SqlConnection(connectionString);   // you create and dispose it
 var guardrails = new DotNetFenceGuardrails(options);
@@ -86,7 +87,7 @@ options.PromptGuardrails.OnViolation = v => Console.WriteLine($"{v.Code}: {v.Mes
 
 ## Prompt layer
 
-Fast, deterministic, offline first layer that blocks known prompt-injection patterns. **Reworded attacks can pass, so it is not a substitute for the later layers. Add your own classifier through the `Classifier` hook for broader coverage, and use a least-privilege database login.**
+Fast, deterministic, offline first layer that blocks known prompt-injection patterns. Reworded attacks can pass, so it is not a substitute for the later layers. Add your own classifier through the Classifier hook for broader coverage, and use a least-privilege database login.
 
 Settings: `MaxInputLength`, `NormalizeInput`, `AllowFormattingCharacters` (default `true`), `DeobfuscateInput` (default `false`), `BlockedKeywords`, `Classifier`, `ClassifierTimeout` and `AddCustomRule`.
 
@@ -104,9 +105,11 @@ Settings: optional `AllowedTables` (empty by default: any table name is allowed;
 
 ## Schema layer
 
-Allowlists the tables, views and functions the SQL may use: `options.SchemaGuardrails.AddTable("SalesLT.Product")`. Table names must include the schema, except `dbo`, which is optional (`Orders` equals `dbo.Orders`); use the same names as `SqlGuardrails.AllowedTables`. Unmapped objects are rejected (`SCR001`), system objects such as `sys` and `INFORMATION_SCHEMA` are always rejected (`SCR002`).
+With an empty `AllowedTables` list, ordinary object names are unrestricted. Add entries such as `options.SchemaGuardrails.AllowedTables.Add("SalesLT.Product")` to allow only listed tables, views and functions (`SCR001`). Names must include the schema, except `dbo`, which is optional (`Orders` equals `dbo.Orders`); use the same names as `SqlGuardrails.AllowedTables` when both lists are configured. System schemas such as `sys` and `INFORMATION_SCHEMA` are always rejected; unlisted system-like prefixes are rejected (`SCR002`). With an empty list, `OPENROWSET`, `OPENROWSET(BULK)`, `OPENQUERY`, `OPENDATASOURCE` and server-qualified object names are blocked (`SCR001`); an explicit matching entry retains existing allowlist behavior. This is not a general guarantee against all external access; restrict access with database permissions.
 
-**Columns are not checked.** DotNetFence does not enforce which columns a query selects, and `AddTable` takes no column list. Column-level protection belongs in the database: expose only the columns you want through views or table-valued functions, grant the login access to those, and allowlist them here. The layer is configured through the pipeline; stored procedures cannot be executed through the pipeline, which accepts only a plain SELECT.
+Both layers expose their lists for adding, inspecting or removing names. Clearing a list removes that layer's ordinary table-name restriction. Enabled layers reject null, empty or whitespace entries when guardrails are constructed; assigning a null list throws immediately. The guardrails keep a snapshot, so create a new instance after changing the options.
+
+**Columns are not checked.** DotNetFence does not enforce which columns a query selects. Column-level protection belongs in the database: expose only the columns you want through views or table-valued functions, grant the login access to those, and allowlist them here. The layer is configured through the pipeline; stored procedures cannot be executed through the pipeline, which accepts only a plain SELECT.
 
 ## Parameters layer
 
@@ -380,4 +383,4 @@ Commercial library, sold as one bundle with one license key that unlocks every g
 - **Seats:** one seat is one developer; activate the key once per developer computer. Deactivation, refunds and seat moves are handled through the payment provider.
 - **Your key:** keep it confidential and do not publish it.
 
-Release version: 1.2.0
+Release version: 1.2.1

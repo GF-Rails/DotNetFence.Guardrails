@@ -61,7 +61,7 @@ No single layer is trusted to stop everything. Each layer assumes the one before
 |---|---|
 | PromptGuardrails | Prompt injection patterns in the incoming text. |
 | SqlGuardrails | When tables are configured, checks SQL syntax, statement types, allowed tables, the required column and tautologies. Database execution independently requires a single plain SELECT. |
-| SchemaGuardrails | Checks discovered table and function names against a fixed allowlist; system schemas are rejected. |
+| SchemaGuardrails | Checks discovered object names against an optional allowlist; system schemas and unlisted system-like prefixes are rejected. With an empty list, OPENROWSET, OPENQUERY, OPENDATASOURCE and server-qualified object names are rejected. |
 | ParameterGuardrails | Converts defined variables into typed parameters; the application must not concatenate untrusted values into SQL. |
 | DatabaseGuardrails | A forced command timeout, a row cap, and one plain SELECT per command at execution time. |
 | ResultGuardrails | Scans supported values and masks sensitive column names before returning data. |

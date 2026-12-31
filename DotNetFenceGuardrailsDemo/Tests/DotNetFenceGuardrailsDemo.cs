@@ -13,14 +13,13 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Good request (submitted, output masked)");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.AllowedTables, SqlSection.RequiredColumn, DotNetFenceGuardrailsOptions.SchemaGuardrails, SchemaSection.AddTable, DotNetFenceGuardrailsOptions.ParameterGuardrails, ParametersSection.Define, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.MaxRows, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.RequiredColumn, SqlSection.AllowedTables, DotNetFenceGuardrailsOptions.ParameterGuardrails, ParametersSection.Define, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.MaxRows, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // Every guardrail is enabled by default, and Submit sends the approved query on.
             // It shows every check passes, the query runs and the rows come back masked.
 
             var options1 = new DotNetFenceGuardrailsOptions();
-            options1.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options1.SqlGuardrails.RequiredColumn = "CustomerID";
-            options1.SchemaGuardrails.AddTable("SalesLT.SalesOrderHeader");
+            options1.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options1.ParameterGuardrails.Define("@id", SqlDbType.Int);
             options1.DatabaseGuardrails.MaxRows = 1000;
             options1.DatabaseGuardrails.Connection = Program.Connection;
@@ -83,14 +82,13 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Required-column value matches (customer 42)");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.AllowedTables, SqlSection.RequiredColumn, DotNetFenceGuardrailsOptions.SchemaGuardrails, SchemaSection.AddTable, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.RequiredColumnValue, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.RequiredColumn, SqlSection.AllowedTables, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.RequiredColumnValue, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The query filters on CustomerID = 42 and the caller's RequiredColumnValue is 42.
             // It shows the request is approved because the query filters on the caller.
 
             var options4 = new DotNetFenceGuardrailsOptions();
-            options4.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options4.SqlGuardrails.RequiredColumn = "CustomerID";
-            options4.SchemaGuardrails.AddTable("SalesLT.SalesOrderHeader");
+            options4.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options4.DatabaseGuardrails.Connection = Program.Connection;
             var guardrails4 = new DotNetFenceGuardrails(options4);
             var input4 = new DotNetFenceInput { Sql = "SELECT SalesOrderID, Comment FROM SalesLT.SalesOrderHeader WHERE CustomerID = 42", RequiredColumnValue = "42", Prompt = "show my orders" };
@@ -105,14 +103,13 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) Good variable value");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.ParameterGuardrails, ParametersSection.Define, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.AllowedTables, SqlSection.RequiredColumn, DotNetFenceGuardrailsOptions.SchemaGuardrails, SchemaSection.AddTable, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.Variables, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.ParameterGuardrails, ParametersSection.Define, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.RequiredColumn, SqlSection.AllowedTables, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.Variables, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The variable @id is defined as an Int and the value passed for it is 42.
             // It shows ParameterGuardrails accepts a value that fits the defined type.
 
             var options5 = new DotNetFenceGuardrailsOptions();
-            options5.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options5.SqlGuardrails.RequiredColumn = "CustomerID";
-            options5.SchemaGuardrails.AddTable("SalesLT.SalesOrderHeader");
+            options5.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options5.ParameterGuardrails.Define("@id", SqlDbType.Int);
             options5.DatabaseGuardrails.Connection = Program.Connection;
             var guardrails5 = new DotNetFenceGuardrails(options5);
@@ -130,7 +127,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) Audit log");
-            // API: DotNetFenceGuardrailsOptions, AuditLog, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SqlGuardrails, DotNetFenceGuardrailsOptions.AuditLogger, DotNetFenceSection.Enable, SqlSection.AllowedTables, AuditSection.AuditLog, AuditLogMode.Create, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message, AuditLog.Verify
+            // API: DotNetFenceGuardrailsOptions, AuditLog, DotNetFenceGuardrails, DotNetFenceInput, Validate, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.SqlGuardrails, DotNetFenceGuardrailsOptions.AuditLogger, DotNetFenceSection.Enable, SqlSection.AllowedTables, AuditSection.AuditLog, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message, AuditLog.Verify
             // A request is validated and written to a tamper-evident audit log.
             // It shows the entry count and whether the audit chain is valid.
 
@@ -216,14 +213,13 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (blocked) Bad variable value");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.ParameterGuardrails, ParametersSection.Define, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.AllowedTables, SqlSection.RequiredColumn, DotNetFenceGuardrailsOptions.SchemaGuardrails, SchemaSection.AddTable, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.Variables, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.ParameterGuardrails, ParametersSection.Define, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.RequiredColumn, SqlSection.AllowedTables, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.Variables, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The variable @id is defined as an Int and the value passed for it is 1 OR 1=1.
             // It shows ParameterGuardrails blocks a value that does not fit the type.
 
             var options9 = new DotNetFenceGuardrailsOptions();
-            options9.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options9.SqlGuardrails.RequiredColumn = "CustomerID";
-            options9.SchemaGuardrails.AddTable("SalesLT.SalesOrderHeader");
+            options9.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options9.ParameterGuardrails.Define("@id", SqlDbType.Int);
             options9.DatabaseGuardrails.Connection = Program.Connection;
             var guardrails9 = new DotNetFenceGuardrails(options9);
@@ -240,7 +236,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("11. (blocked) Failures = FailureMode.All (prompt and SQL fail)");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.PromptGuardrails, DotNetFenceGuardrailsOptions.SqlGuardrails, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DotNetFenceSection.Enable, DotNetFenceGuardrailsOptions.Failures, FailureMode.All, SqlSection.AllowedTables, SqlSection.RequiredColumn, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.DisableAllGuardrails, DotNetFenceGuardrailsOptions.PromptGuardrails, DotNetFenceGuardrailsOptions.SqlGuardrails, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DotNetFenceSection.Enable, DotNetFenceGuardrailsOptions.Failures, SqlSection.AllowedTables, SqlSection.RequiredColumn, DatabaseSection.Connection, DotNetFenceInput.Sql, DotNetFenceInput.Prompt, DotNetFenceResult.Approved, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // Failures is FailureMode.All, so every guardrail checks and reports its failure.
             // It shows one reason per failing guardrail and that nothing is submitted.
 

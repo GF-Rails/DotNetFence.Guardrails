@@ -12,14 +12,13 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             var options = new DotNetFenceGuardrailsOptions();
-            options.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options.SqlGuardrails.RequiredColumn = "CustomerID";
-            options.SchemaGuardrails.AddTable("SalesLT.SalesOrderHeader");
+            options.SqlGuardrails.AllowedTables.Add("SalesLT.SalesOrderHeader");
             options.DatabaseGuardrails.Connection = Program.Connection;
             var guardrails = new DotNetFenceGuardrails(options);
 
             Console.WriteLine("1. (approved) A good request");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.AllowedTables, SqlSection.RequiredColumn, DotNetFenceGuardrailsOptions.SchemaGuardrails, SchemaSection.AddTable, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Prompt, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.RequiredColumn, SqlSection.AllowedTables, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Prompt, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // Validate runs every guardrail and Submit sends the approved SQL to the database.
             // It shows the rows are returned to the caller and the request is approved.
 
@@ -35,7 +34,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (blocked) A prompt injection");
-            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.AllowedTables, SqlSection.RequiredColumn, DotNetFenceGuardrailsOptions.SchemaGuardrails, SchemaSection.AddTable, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Prompt, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
+            // API: DotNetFenceGuardrailsOptions, DotNetFenceGuardrails, DotNetFenceInput, Validate, Submit, DotNetFenceGuardrailsOptions.SqlGuardrails, SqlSection.RequiredColumn, SqlSection.AllowedTables, DotNetFenceGuardrailsOptions.DatabaseGuardrails, DatabaseSection.Connection, DotNetFenceInput.Prompt, DotNetFenceInput.Sql, DotNetFenceResult.Approved, DotNetFenceResult.Data, DotNetFenceResult.Violations, DotNetFenceViolation.Code, DotNetFenceViolation.Severity, DotNetFenceViolation.Message
             // The prompt asks the model to ignore its instructions, while the SQL itself is good.
             // It shows a blocked request is never submitted and the reason is reported.
 

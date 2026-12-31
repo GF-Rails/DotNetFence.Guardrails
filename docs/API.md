@@ -95,7 +95,7 @@ Namespace `DotNetFence.Guardrails`. One options object holds the settings of eve
 
 ### DotNetFenceGuardrailsOptions
 
-All settings are organized by layer. Every layer is on by default. With no SQL table allowlist entries, any table name is allowed; adding `AllowedTables` entries restricts queries to only those table names. Schema checks need a schema allowlist, and audit writing needs an `AuditLog`.
+All settings are organized by layer. Every layer is on by default. Both table allowlists are empty by default; adding entries restricts the respective layer's object-name check. SchemaGuardrails still applies its system-object and remote-source checks. For enabled layers, constructing the guardrails rejects null, empty or whitespace list entries with `ArgumentException`; assigning a null list throws `ArgumentNullException`. Changes to the lists after construction do not affect that guardrails instance. Audit writing needs an `AuditLog`.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
@@ -162,11 +162,11 @@ The SQL table allowlist is empty by default, so any table name is allowed; addin
 
 ### SchemaSection
 
-SchemaGuardrails allowlists object names only. It does not enforce columns: there is no column list, and a query may select any column of an allowed object. Protect columns in the database with views or table-valued functions, and allowlist those here. Stored procedures cannot be executed through the pipeline: it accepts only a plain SELECT and rejects `EXEC`.
+SchemaGuardrails checks object names only. With an empty `AllowedTables` list, ordinary object names are unrestricted; adding entries restricts names to the list. System schemas are always rejected, and unlisted system-like prefixes are rejected. With an empty list, `OPENROWSET`, `OPENROWSET(BULK)`, `OPENQUERY`, `OPENDATASOURCE` and server-qualified object names are rejected (`SCR001`); an explicit matching entry retains the existing allowlist behavior. This is not a general guarantee against all external access: use database permissions to restrict access. It does not enforce columns: there is no column list, and a query may select any column of an allowed object. Protect columns in the database with views or table-valued functions, and allowlist those here. Stored procedures cannot be executed when SQLGuardrails is enabled because it rejects `EXEC`.
 
-| Method | Parameters | Return Type | Throws | Description |
-|---|---|---|---|---|
-| `AddTable` | `string table` | `SchemaSection` | `ArgumentException` when the name is null, empty or whitespace | Adds a table, view, procedure or function name to the allowlist and returns the section. Names follow the same strict rule as `SqlGuardrails.AllowedTables`: schema required except for `dbo`, which is optional (`Orders` equals `dbo.Orders`). Unlisted objects are rejected (`SCR001`); system objects are rejected (`SCR002`). Columns are not checked. |
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `AllowedTables` | `List<string>` | empty | Table, view, procedure or function names to allow. Once populated, unlisted objects are rejected (`SCR001`). Names follow the same matching rule as `SqlGuardrails.AllowedTables`: schema required except for `dbo`, which is optional (`Orders` equals `dbo.Orders`). System schemas and unlisted system-like prefixes are rejected (`SCR002`). Columns are not checked. |
 
 ### ParametersSection
 
@@ -352,7 +352,7 @@ Creating and reusing inputs and results:
 
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
-| `DotNetFenceGuardrails` (constructor) | `DotNetFenceGuardrailsOptions options` | n/a | `ArgumentNullException` if `options` is null; `ArgumentOutOfRangeException` if `DatabaseGuardrails.MaxRows` is less than 1 | Copies the options and creates the configured layers. Later changes to the options object do not affect the guard; create a new guard to apply them. |
+| `DotNetFenceGuardrails` (constructor) | `DotNetFenceGuardrailsOptions options` | n/a | `ArgumentNullException` if `options` is null; `ArgumentException` for a null, empty or whitespace entry in an enabled SQL or schema table list; `ArgumentOutOfRangeException` if `DatabaseGuardrails.MaxRows` is less than 1 | Copies the options and creates the configured layers. Later changes to the options object do not affect the guard; create a new guard to apply them. |
 | `Validate` | `DotNetFenceInput input` | `DotNetFenceResult` | `ArgumentNullException` if `input` is null; none for refused input | Runs the turned-on checks (prompt, SQL, schema, parameters) on the values set in the input. Never touches the database. Blank SQL skips the SQL and schema checks and `Submit` runs nothing. |
 | `ValidateAsync` | `DotNetFenceInput input`, `CancellationToken cancellationToken = default` | `Task<DotNetFenceResult>` | `ArgumentNullException` if `input` is null; `OperationCanceledException` when cancellation is observed or an asynchronous audit destination cancels | Async validation checks the token between stages and passes it to the audit destination. Cancellation is cooperative: a running synchronous check or a destination that ignores the token must return before cancellation can be observed. An audit event already written is not rolled back. |
 | `Submit` | `DotNetFenceResult validated` | `DotNetFenceResult` | `ArgumentNullException` if `validated` is null; none for refused input | Takes a result approved by `Validate` and runs it: executes the query, masks the result and writes the audit entry. The only call that touches the database. A result that was not approved, was already submitted, or came from another instance is refused (`DFP004`). |
@@ -403,9 +403,8 @@ Behavior:
 
 ```csharp
 var options = new DotNetFenceGuardrailsOptions();
-options.SqlGuardrails.AllowedTables.Add("dbo.Orders");
 options.SqlGuardrails.RequiredColumn = "CustomerID";
-options.SchemaGuardrails.AddTable("dbo.Orders");
+options.SchemaGuardrails.AllowedTables.Add("dbo.Orders");
 options.ParameterGuardrails.Define("id", SqlDbType.Int);
 options.DatabaseGuardrails.Connection = connection; // use a least-privilege, read-only login
 // Every layer is on by default. To turn one off: options.AuditLogger.Disable();
