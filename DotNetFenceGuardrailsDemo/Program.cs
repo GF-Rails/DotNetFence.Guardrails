@@ -1,4 +1,4 @@
-// DotNetFence Components Copyright (c) 2026 All rights reserved.
+// DotNetFence Components Copyright (c) 2027 All rights reserved.
 
 // SWITCHING .NET VERSIONS: this demo uses the DLLs in ..\DLL\<TargetFramework>. To test the net10.0 DLLs
 // instead of net8.0, change <TargetFramework> in DotNetFenceGuardrailsDemo.csproj to net10.0 and rebuild. The menu header
